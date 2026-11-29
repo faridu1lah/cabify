@@ -30,6 +30,6 @@ export async function assignPlan(_state: TenantState, form: FormData): Promise<T
   } catch (error) {
     return { error: error instanceof EntitlementError ? error.message : 'Pakket koppelen is niet gelukt. Vernieuw de pagina en probeer opnieuw.' };
   }
-  for (const path of ['/superadmin/abonnementen', '/superadmin/tenants', `/superadmin/tenants/${tenantId}`, `/bedrijf/${tenantId}`]) revalidatePath(path);
+  for (const path of ['/superadmin/plans', '/superadmin/tenants', `/superadmin/tenants/${tenantId}`, `/company/${tenantId}`]) revalidatePath(path);
   return { success: 'Pakket gekoppeld.' };
 }

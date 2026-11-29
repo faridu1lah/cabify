@@ -7,11 +7,11 @@ import { LayoutDashboard, Building2, Layers3, Users, Globe2, History, Settings, 
 const items = [
   { href: '/superadmin', label: 'Overzicht', icon: LayoutDashboard },
   { href: '/superadmin/tenants', label: 'Bedrijven', icon: Building2 },
-  { href: '/superadmin/abonnementen', label: 'Abonnementen', icon: Layers3 },
-  { href: '/superadmin/gebruikers', label: 'Gebruikers', icon: Users },
-  { href: '/superadmin/domeinen', label: 'Domeinen', icon: Globe2 },
-  { href: '/superadmin/activiteiten', label: 'Activiteiten', icon: History },
-  { href: '/superadmin/instellingen', label: 'Instellingen', icon: Settings },
+  { href: '/superadmin/plans', label: 'Abonnementen', icon: Layers3 },
+  { href: '/superadmin/users', label: 'Gebruikers', icon: Users },
+  { href: '/superadmin/domains', label: 'Domeinen', icon: Globe2 },
+  { href: '/superadmin/activity', label: 'Activiteiten', icon: History },
+  { href: '/superadmin/settings', label: 'Instellingen', icon: Settings },
 ];
 export function Sidebar() {
   const branding = usePlatformBranding();

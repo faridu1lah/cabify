@@ -431,7 +431,7 @@ function BookingForm({ company, fleet }: BookingProps & { fleet: FleetVehicle[] 
       payment,
       childSeats: seats,
     });
-    router.push(`/boeken/bevestiging/${bookingId.current}`);
+    router.push(`/booking/confirmation/${bookingId.current}`);
   };
 
   const contactField = (
@@ -501,7 +501,7 @@ function BookingForm({ company, fleet }: BookingProps & { fleet: FleetVehicle[] 
             {light ? <Moon size={19} /> : <Sun size={19} />}
           </button>
           <Link
-            href="/account/ritten"
+            href="/account/trips"
             onClick={() => setRole("user")}
             className="bk-account"
             aria-label="Mijn ritten"

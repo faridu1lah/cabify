@@ -37,8 +37,8 @@ export async function saveDomain(_state: TenantState, form: FormData): Promise<T
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') return { error: 'Dit domein is al gekoppeld aan een bedrijf.' };
     return { error: 'Domein opslaan is niet gelukt. Vernieuw de pagina en probeer opnieuw.' };
   }
-  revalidatePath('/superadmin/domeinen');
+  revalidatePath('/superadmin/domains');
   revalidatePath(`/superadmin/tenants/${tenantId}`);
-  revalidatePath(`/bedrijf/${tenantId}`);
+  revalidatePath(`/company/${tenantId}`);
   return { success: 'Domein opgeslagen.' };
 }

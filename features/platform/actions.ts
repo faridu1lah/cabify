@@ -62,6 +62,6 @@ export async function updateTenant(_state: TenantState, form: FormData): Promise
   revalidatePath('/superadmin');
   revalidatePath('/superadmin/tenants');
   revalidatePath(`/superadmin/tenants/${id}`);
-  revalidatePath(`/bedrijf/${id}`);
+  revalidatePath(`/company/${id}`);
   return { success: 'Bedrijfsgegevens opgeslagen.' };
 }

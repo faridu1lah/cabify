@@ -20,4 +20,4 @@ export async function proxy(request: NextRequest) {
   if (!allowEmbedding) response.headers.set('X-Frame-Options', 'DENY');
   return response;
 }
-export const config = { matcher: ['/', '/boeken/:path*'] };
+export const config = { matcher: ['/', '/booking/:path*'] };

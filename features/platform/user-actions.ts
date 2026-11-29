@@ -48,7 +48,7 @@ export async function manageUser(_state: TenantState, form: FormData): Promise<T
     if(error instanceof Prisma.PrismaClientKnownRequestError) return {error:error.code==='P2002'?'Dit e-mailadres is al in gebruik.':'Opslaan is niet gelukt. Vernieuw de pagina en probeer opnieuw.'};
     return {error:error instanceof UserManagementError?error.message:'Gebruikersactie mislukt. Vernieuw de pagina en probeer opnieuw.'};
   }
-  revalidatePath('/superadmin/gebruikers');revalidatePath(`/superadmin/gebruikers/${id}`);
+  revalidatePath('/superadmin/users');revalidatePath(`/superadmin/users/${id}`);
   revalidatePath('/superadmin/tenants');
   return {success:'Gebruiker bijgewerkt.'};
 }

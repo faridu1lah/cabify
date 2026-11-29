@@ -17,21 +17,21 @@ import type { Role } from "./types";
 
 const navigation = [
   {
-    href: "/boeken",
+    href: "/booking",
     label: "Rit boeken",
     roles: ["user", "driver", "planner", "admin"],
   },
-  { href: "/account/ritten", label: "Mijn ritten", roles: ["user"] },
-  { href: "/chauffeur", label: "Mijn werkdag", roles: ["driver"] },
-  { href: "/beheer/planning", label: "Planning", roles: ["planner", "admin"] },
-  { href: "/beheer/tarieven", label: "Tarieven", roles: ["admin"] },
-  { href: "/beheer/instellingen", label: "Instellingen", roles: ["admin"] },
+  { href: "/account/trips", label: "Mijn ritten", roles: ["user"] },
+  { href: "/driver", label: "Mijn werkdag", roles: ["driver"] },
+  { href: "/admin/planning", label: "Planning", roles: ["planner", "admin"] },
+  { href: "/admin/rates", label: "Tarieven", roles: ["admin"] },
+  { href: "/admin/settings", label: "Instellingen", roles: ["admin"] },
 ];
 export function DemoShell({ children }: { children: React.ReactNode }) {
   const { state, storageAvailable, setRole, reset } = useDemo();
   const path = usePathname();
   const router = useRouter();
-  if (path.startsWith("/boeken") || path.startsWith("/superadmin") || path.startsWith("/bedrijf") || path === "/login") return <>{children}</>;
+  if (path.startsWith("/booking") || path.startsWith("/superadmin") || path.startsWith("/company") || path === "/login") return <>{children}</>;
   return (
     <>
       <a className="skip-link" href="#inhoud">
@@ -78,7 +78,7 @@ export function DemoShell({ children }: { children: React.ReactNode }) {
               disabled={!state}
               onClick={() => {
                 reset();
-                router.push("/boeken");
+                router.push("/booking");
               }}
             >
               Demo herstellen
@@ -89,7 +89,7 @@ export function DemoShell({ children }: { children: React.ReactNode }) {
       <header className="site-header">
         <div className="page-width header-inner">
           <Link
-            href="/boeken"
+            href="/booking"
             className="brand"
             aria-label={`${tenant.name}, naar boeken`}
           >

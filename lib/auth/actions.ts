@@ -44,7 +44,7 @@ export async function verifyCode(_state: LoginState, form: FormData): Promise<Lo
     await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${candidate.userId}::uuid FOR UPDATE`;
     const challenge = await tx.loginChallenge.findUnique({ where: { id }, include: { user: true } });
     if (!challenge || challenge.user.disabledAt) return false;
-    const destination = challenge.user.platformRole === 'SUPERADMIN' ? '/superadmin' : (await tx.membership.findFirst({ where: { userId: challenge.userId, role: { in: ['ADMIN', 'OWNER'] }, status: 'ACTIVE', tenant: { status: { in: ['DRAFT', 'ACTIVE'] } } } }) ? '/bedrijf' : null);
+    const destination = challenge.user.platformRole === 'SUPERADMIN' ? '/superadmin' : (await tx.membership.findFirst({ where: { userId: challenge.userId, role: { in: ['ADMIN', 'OWNER'] }, status: 'ACTIVE', tenant: { status: { in: ['DRAFT', 'ACTIVE'] } } } }) ? '/company' : null);
     if (!destination) return false;
     const available = { id, browserHash: hash(browserToken), consumedAt: null, expiresAt: { gt: new Date() }, attempts: { lt: 5 } };
     if (challenge.codeHash !== hash(`${browserToken}:${code}`)) {

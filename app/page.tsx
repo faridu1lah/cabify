@@ -1,2 +1,2 @@
 import { redirect } from 'next/navigation';
-export default function Home() { redirect('/boeken'); }
+export default function Home() { redirect('/booking'); }

@@ -27,10 +27,10 @@ export const roles: Record<Role, string> = {
   admin: "Beheerder",
 };
 export const roleHome: Record<Role, string> = {
-  user: "/account/ritten",
-  driver: "/chauffeur",
-  planner: "/beheer/planning",
-  admin: "/beheer/planning",
+  user: "/account/trips",
+  driver: "/driver",
+  planner: "/admin/planning",
+  admin: "/admin/planning",
 };
 export const places: PlaceSelection[] = [
   {

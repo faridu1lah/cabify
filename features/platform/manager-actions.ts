@@ -65,7 +65,7 @@ export async function updateManager(_state: TenantState, form: FormData): Promis
     return { error: 'Wijzigingen opslaan is niet gelukt. Vernieuw het overzicht en probeer opnieuw.' };
   }
   revalidatePath(`/superadmin/tenants/${tenantId}`);
-  revalidatePath(`/bedrijf/${tenantId}`);
-  revalidatePath('/bedrijf');
+  revalidatePath(`/company/${tenantId}`);
+  revalidatePath('/company');
   return { success: 'Beheerder opgeslagen.' };
 }

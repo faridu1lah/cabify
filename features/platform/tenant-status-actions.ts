@@ -25,6 +25,6 @@ export async function changeTenantStatus(_state: TenantState, form: FormData): P
     const message = error instanceof Error ? error.message : '';
     return { error: message === 'CONFIRM' ? 'Typ de bedrijfsnaam exact over om te archiveren.' : message === 'TRANSITION' ? 'Deze statuswijziging is niet toegestaan.' : 'De gegevens zijn mogelijk gewijzigd. Sluit de popup, vernieuw de pagina en probeer opnieuw.' };
   }
-  for (const path of ['/superadmin','/superadmin/tenants','/superadmin/domeinen','/superadmin/activiteiten','/bedrijf',`/bedrijf/${id}`,`/superadmin/tenants/${id}`]) revalidatePath(path);
+  for (const path of ['/superadmin','/superadmin/tenants','/superadmin/domains','/superadmin/activity','/company',`/company/${id}`,`/superadmin/tenants/${id}`]) revalidatePath(path);
   return { success: 'Bedrijfsstatus gewijzigd.' };
 }

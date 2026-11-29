@@ -33,6 +33,6 @@ export async function verifyDomain(_state:TenantState,form:FormData):Promise<Ten
    });
   }
  }catch{return {error:'Controle niet opgeslagen. Controleer pakket/toegang en vernieuw de pagina.'};}
- revalidatePath('/superadmin/domeinen');revalidatePath(`/superadmin/tenants/${domain.tenantId}`);
+ revalidatePath('/superadmin/domains');revalidatePath(`/superadmin/tenants/${domain.tenantId}`);
  return {success:domain.verificationRecord?'Controle afgerond. De statussen zijn bijgewerkt.':'TXT-record aangemaakt. Voeg dit toe bij uw DNS-provider en controleer daarna opnieuw.'};
 }

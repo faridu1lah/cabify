@@ -31,6 +31,6 @@ export async function savePlan(_state: TenantState, form: FormData): Promise<Ten
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') return { error: 'Deze pakketcode bestaat al.' };
     return { error: 'Opslaan is niet gelukt. Controleer de gegevens en probeer opnieuw.' };
   }
-  revalidatePath('/superadmin/abonnementen');
+  revalidatePath('/superadmin/plans');
   return { success: 'Pakket opgeslagen.' };
 }

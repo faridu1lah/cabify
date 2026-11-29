@@ -11,7 +11,7 @@ npm ci
 npm run dev
 ```
 
-Open http://localhost:3000/boeken. Geen Google-sleutel nodig. `npm ci` kopieert via `postinstall` de MapLibre-worker naar de genegeerde map `public/maplibre/`.
+Open http://localhost:3000/booking. Geen Google-sleutel nodig. `npm ci` kopieert via `postinstall` de MapLibre-worker naar de genegeerde map `public/maplibre/`.
 
 ## Boekingsschermen
 
@@ -54,3 +54,10 @@ Echte adreszoeker en autoroute, definitieve tarieven, verdere vormgeving van Mij
 ## Database
 
 Prisma 7 en Neon PostgreSQL zijn ingericht. Zie [prisma/README.md](prisma/README.md) voor modellen, migraties en de grenzen van deze eerste databasefase. De huidige UI gebruikt nog demodata.
+
+### Code naming
+
+Use English for routes, file and folder names, variables, functions, types,
+component names, database fields and technical identifiers. User-facing Dutch
+copy remains Dutch. Legacy Dutch URLs redirect to their English equivalents;
+new links and redirects inside the application must use the English routes.

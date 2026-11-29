@@ -13,7 +13,7 @@ const text = (form: FormData, key: string) => String(form.get(key) ?? '').trim()
 function refresh(tenantId: string) {
   revalidatePath(`/superadmin/tenants/${tenantId}`);
   revalidatePath('/superadmin');
-  revalidatePath(`/bedrijf/${tenantId}`);
+  revalidatePath(`/company/${tenantId}`);
 }
 export async function saveDriver(_state: TenantState, form: FormData): Promise<TenantState> {
 

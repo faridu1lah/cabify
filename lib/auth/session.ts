@@ -25,7 +25,7 @@ export async function currentAdmin() {
 export async function loginDestination(user: { id: string; platformRole: string }) {
   if (user.platformRole === 'SUPERADMIN') return '/superadmin';
   const membership = await getDb().membership.findFirst({ where: { userId: user.id, role: { in: ['ADMIN', 'OWNER'] }, status: 'ACTIVE', tenant: { status: { in: ['DRAFT', 'ACTIVE'] } } } });
-  return membership ? '/bedrijf' : null;
+  return membership ? '/company' : null;
 }
 export async function requireTenantManager(tenantId: string) {
   const user = await currentUser();

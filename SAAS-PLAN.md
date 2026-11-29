@@ -225,7 +225,7 @@ Een productiesysteem krijgt vóór lancering expliciete afspraken voor persoonsg
 1. Introduceer een getypeerde bedrijfsconfiguratie voor merk, contactgegevens, voertuigaanbod, tarieven en boekingsopties.
 2. Verplaats alle hardcoded Bosch Taxi-inhoud en voertuigprijzen naar de eerste configuratie.
 3. Voeg een tweede fictief bedrijf met andere kleuren, voertuigen en prijzen toe.
-4. Geef beide bedrijven een afzonderlijke lokale preview-URL, bijvoorbeeld `/demo/bosch/boeken` en `/demo/amstel/boeken`; geen publieke tenantswitch in de navbar.
+4. Geef beide bedrijven een afzonderlijke lokale preview-URL, bijvoorbeeld `/demo/bosch/booking` en `/demo/amstel/booking`; geen publieke tenantswitch in de navbar.
 5. Houd demoboekingen, klantidentiteiten en sessieopslag per bedrijf gescheiden.
 6. Controleer dat eenzelfde route verschillende ingestelde prijzen kan opleveren en dat wisselen tussen bedrijven nooit eerdere bedrijfsdata toont.
 

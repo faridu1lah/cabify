@@ -7,7 +7,7 @@ import { getDb } from '@/lib/db/client';
 import { isLocalDomain, normalizeHostname, platformHosts } from './hostname';
 
 /** Resolve the company independently of its pages: / can later render a website,
- * while /boeken remains the booking module on the same domain. Never cache globally. */
+ * while /booking remains the booking module on the same domain. Never cache globally. */
 export const resolveStorefront = cache(async function resolveStorefront() {
   const host = (await headers()).get('host')?.toLowerCase().replace(/:\d+$/, '').replace(/\.$/, '') ?? '';
   if (platformHosts().includes(host)) return null;

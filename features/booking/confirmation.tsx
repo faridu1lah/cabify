@@ -27,7 +27,7 @@ export function Confirmation({ id, tenantId }: { id: string; tenantId?: string }
             Deze referentie bestaat niet in uw huidige demosessie. U kunt een
             nieuwe voorbeeldboeking maken.
           </p>
-          <Link className="bk-primary" href="/boeken">
+          <Link className="bk-primary" href="/booking">
             Een rit plannen <ArrowRight size={18} />
           </Link>
         </div>
@@ -106,13 +106,13 @@ export function Confirmation({ id, tenantId }: { id: string; tenantId?: string }
         )}
         <div className="bk-receipt-actions">
           <Link
-            href="/account/ritten"
+            href="/account/trips"
             className="bk-primary"
             onClick={() => setRole("user")}
           >
             Mijn ritten <ArrowRight size={18} />
           </Link>
-          <Link href="/boeken" className="bk-back">
+          <Link href="/booking" className="bk-back">
             Nog een rit plannen
           </Link>
         </div>

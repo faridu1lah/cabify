@@ -50,7 +50,7 @@ Op de superadmin-tenantdetailpagina kunnen beheerders via een popup worden toege
 
 De ontwikkellogin ondersteunt nu ook actieve ADMIN/OWNER-leden van bedrijven met status DRAFT of ACTIVE. De tijdelijke code verschijnt op het scherm, uitsluitend met `DEMO_LOGIN_ENABLED=true` in development. De eerdere beperking tot alleen het superadmin-demoaccount is hiermee vervallen. Productie-e-mailbezorging is nog niet aangesloten.
 
-`/bedrijf` toont uitsluitend eigen beheerde bedrijven en opent direct het bedrijf als er maar één is. `/bedrijf/[id]` en alle bedrijfs-/vlootmutaties controleren de actuele sessie, bedrijfsrol, lidmaatschapsstatus en tenantstatus op de server. Een bedrijfsbeheerder kan contactgegevens, chauffeurs en voertuigen beheren, maar geen platformrollen, andere bedrijven, tenantstatus of slug wijzigen. Het wijzigen van een bestaand globaal gebruikers-e-mailadres blijft voorbehouden aan superadmin, met de bestaande beperkingen voor gedeelde accounts.
+`/company` toont uitsluitend eigen beheerde bedrijven en opent direct het bedrijf als er maar één is. `/company/[id]` en alle bedrijfs-/vlootmutaties controleren de actuele sessie, bedrijfsrol, lidmaatschapsstatus en tenantstatus op de server. Een bedrijfsbeheerder kan contactgegevens, chauffeurs en voertuigen beheren, maar geen platformrollen, andere bedrijven, tenantstatus of slug wijzigen. Het wijzigen van een bestaand globaal gebruikers-e-mailadres blijft voorbehouden aan superadmin, met de bestaande beperkingen voor gedeelde accounts.
 
 ## Voertuigiconen en tarieven
 
@@ -73,7 +73,7 @@ HTTPS-provisioning en productie-onboarding zijn nog niet geïmplementeerd.
 protocol of poort. localhost en loopback zijn standaard platformhosts.
 `lib/tenancy/storefront.ts` bepaalt de tenant op basis van de Host-header, los van
 de pagina-inhoud en zonder gedeelde tenantcache. De root verwijst nu naar
-`/boeken`; later kan `/` een tenantwebsite renderen terwijl `/boeken` hetzelfde
+`/booking`; later kan `/` een tenantwebsite renderen terwijl `/booking` hetzelfde
 boekingspad blijft. Tenantnaam wordt toegepast op de boekingspagina. Op tenantdomeinen komen actieve voertuigklassen en huidig gepubliceerde tarieven uit de database. De routeafstand en reistijd zijn nog demo-schattingen; boekingen worden alleen in de browser opgeslagen.
 
 
@@ -148,7 +148,7 @@ wordt niet op afstand gewist; lokale demoboekingen zijn nog geen serverboekingen
 
 ### Centraal gebruikersbeheer
 
-Superadmins openen gebruikers via /superadmin/gebruikers. De detailpagina toont
+Superadmins openen gebruikers via /superadmin/users. De detailpagina toont
 bedrijfsrollen en niet-verlopen sessies, zonder sessietokens of tokenhashes naar
 de browser te sturen. Popups bieden naam/e-mailwijziging, globaal blokkeren en
 deblokkeren, één sessie intrekken en alle sessies intrekken.
@@ -211,7 +211,7 @@ bij afsluiten wel disconnecten.
 
 ### Superadmin-activiteitenlog
 
-/superadmin/activiteiten biedt GET-filters op tenant, uitvoerende gebruiker en
+/superadmin/activity biedt GET-filters op tenant, uitvoerende gebruiker en
 inclusieve kalenderdatums in Europe/Amsterdam, met pagina’s van 50 resultaten.
 Een volgende-daggrens in lokale tijd voorkomt fouten op zomer-/wintertijdwissels.
 Ongeldige filters geven geen ongefilterde resultaten terug.

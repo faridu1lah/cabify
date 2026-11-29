@@ -38,6 +38,6 @@ export async function saveTariff(_state: TenantState, form: FormData): Promise<T
     return { error: 'Tarief opslaan is niet gelukt. Probeer het opnieuw.' };
   }
   revalidatePath(`/superadmin/tenants/${tenantId}`);
-  revalidatePath(`/bedrijf/${tenantId}`);
+  revalidatePath(`/company/${tenantId}`);
   return { success: 'Tarief opgeslagen.' };
 }
