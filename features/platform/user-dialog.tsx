@@ -1,13 +1,15 @@
 'use client';
 import { useRef,useState,useId,useActionState,startTransition } from 'react';
-import { Pencil,X } from 'lucide-react';
+import { Pencil, X, UserRoundX, UserRoundCheck, LogOut, MonitorX } from 'lucide-react';
 import { manageUser } from './user-actions';
 import type { TenantState } from './actions';
 type Props={user:{id:string;name:string|null;email:string;version:string;emailLocked:boolean};operation:'edit'|'block'|'unblock'|'revoke'|'revoke-one';sessionId?:string;disabled?:boolean};
+const icons={edit:Pencil,block:UserRoundX,unblock:UserRoundCheck,revoke:LogOut,'revoke-one':MonitorX};
 const labels={edit:'Bewerken',block:'Gebruiker blokkeren',unblock:'Deblokkeren',revoke:'Alle sessies intrekken','revoke-one':'Sessie intrekken'};
 export function UserDialog(props:Props){
+ const Icon=icons[props.operation];
  const dialog=useRef<HTMLDialogElement>(null);const [open,setOpen]=useState(false);const title=useId();
- return <><button type="button" className="pf-status-secondary" disabled={props.disabled} onClick={()=>{setOpen(true);dialog.current?.showModal();}}>{props.operation==='edit'&&<Pencil size={16}/>} {labels[props.operation]}</button><dialog ref={dialog} className="pf-tenant-dialog" aria-labelledby={title} onClose={()=>setOpen(false)}><button type="button" className="pf-dialog-close" aria-label="Popup sluiten" onClick={()=>dialog.current?.close()}><X size={20}/></button>{open&&<UserForm {...props} title={title} close={()=>dialog.current?.close()}/>}</dialog></>;
+ return <><button type="button" className="pf-status-secondary" disabled={props.disabled} onClick={()=>{setOpen(true);dialog.current?.showModal();}}><Icon size={17} aria-hidden="true" />{labels[props.operation]}</button><dialog ref={dialog} className="pf-tenant-dialog" aria-labelledby={title} onClose={()=>setOpen(false)}><button type="button" className="pf-dialog-close" aria-label="Popup sluiten" onClick={()=>dialog.current?.close()}><X size={20}/></button>{open&&<UserForm {...props} title={title} close={()=>dialog.current?.close()}/>}</dialog></>;
 }
 function UserForm({user,operation,sessionId,title,close}:Props&{title:string;close:()=>void}){
  const [state,action,pending]=useActionState<TenantState,FormData>(async(prev,form)=>{const result=await manageUser(prev,form);if(result.success)close();return result;},{});const field=useId();

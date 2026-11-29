@@ -30,7 +30,7 @@ export async function saveDomain(_state: TenantState, form: FormData): Promise<T
       const reset = previous?.hostname !== hostname;
       const data = { ...(reset ? {verificationRecord:null,dnsStatus:'UNCHECKED',httpsStatus:'UNCHECKED',checkedAt:null,certificateExpiresAt:null} : {}), hostname, status: disabled ? 'DISABLED' as const : verified ? 'VERIFIED' as const : 'PENDING' as const, verifiedAt: !disabled && verified ? previous?.verifiedAt ?? new Date() : null, verificationTokenHash: previous?.hostname === hostname ? previous.verificationTokenHash : null };
       const domain = id ? await tx.tenantDomain.update({ where: { id, tenantId }, data }) : await tx.tenantDomain.create({ data: { ...data, tenantId } });
-      await tx.auditLog.create({ data: { tenantId, action: id ? 'domain.updated' : 'domain.created', entityType: 'TenantDomain', entityId: domain.id, metadata: { actorId: actor.id, hostname, status: data.status } } });
+      await tx.auditLog.create({ data: { actorUserId: actor.id, actorName: actor.name, actorEmail: actor.email, tenantId, action: id ? 'domain.updated' : 'domain.created', entityType: 'TenantDomain', entityId: domain.id, metadata: { actorId: actor.id, hostname, status: data.status } } });
     });
   } catch (error) {
     if (error instanceof EntitlementError) return { error: error.message };

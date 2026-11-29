@@ -199,3 +199,45 @@ HTTPS wordt door de hosting verzorgd; Cabfiy controleert het resultaat. Een
 DNS-koppeling is geen HTTP-redirect: de oorspronkelijke hostname blijft behouden
 voor de tenantselectie. De A-recordondersteuning vervangt de eerdere beperking
 tot directe CNAME-records; apexdomeinen worden nu eveneens gecontroleerd.
+
+### Prisma tijdens development
+
+De server hergebruikt één Prisma-client via globalThis, ook tijdens Next.js hot
+reload. Sluit deze gedeelde client niet af bij modulevervanging of na een verzoek:
+andere verzoeken kunnen hem nog gebruiken. Na een schemawijziging en
+`prisma generate` moet de ontwikkelserver opnieuw worden gestart om het nieuwe
+Prisma-runtime-model te laden. Een zelfstandig CLI-script mag zijn eigen client
+bij afsluiten wel disconnecten.
+
+### Superadmin-activiteitenlog
+
+/superadmin/activiteiten biedt GET-filters op tenant, uitvoerende gebruiker en
+inclusieve kalenderdatums in Europe/Amsterdam, met pagina’s van 50 resultaten.
+Een volgende-daggrens in lokale tijd voorkomt fouten op zomer-/wintertijdwissels.
+Ongeldige filters geven geen ongefilterde resultaten terug.
+
+Nieuwe auditregels bewaren actorUserId en naam/e-mail van de uitvoerder, in dezelfde
+transactie als de wijziging. Bestaande actor-ID’s worden overgenomen uit de eerder
+gebruikte metadata-sleutels of membership. Historische namen worden niet verzonnen:
+zonder snapshot toont de log de huidige accountgegevens. Platformacties hebben
+geen tenantId; gebruikers- en pakketbeheer worden nu ook vastgelegd. Details tonen
+alleen toegestane velden, nooit sessietokens, hashes of verificatiecodes.
+Niet eerder opgeslagen veldhistorie kan niet achteraf worden gereconstrueerd.
+
+### Centrale platforminstellingen
+
+Superadmin → Instellingen beheert platformnaam/contactgegevens, boekingsstandaarden
+voor nieuwe tenants en Vercel DNS-doelen. Naam/contact worden toegepast in de
+beheeromgeving en loginheader/footer; white-label tenantbranding blijft zelfstandig.
+Nieuwe tenants nemen boekingsbeleid, minimumvoorlooptijd en boekingshorizon over;
+bestaande tenants worden niet bijgewerkt. De huidige browserdemo handhaaft deze
+boekingsinstellingen nog niet.
+
+PlatformSettings heeft één rij (id platform). Tot de eerste opslag gelden de
+bestaande defaults en TENANT_DOMAIN_IPS/TENANT_DOMAIN_TARGET als startwaarden.
+Na opslag is de database leidend; leeg betekent uitgeschakeld/niet ingesteld.
+Wijzigingen worden met before/after en uitvoerder geaudit. Versiecontrole en een
+transactionele advisory lock voorkomen overschrijven door verouderde formulieren.
+Nieuwe DNS-doelen wissen oude DNS/HTTPS-controleresultaten, niet het eigendomsbewijs.
+Alle schrijfacties vereisen superadmin. API-tokens en databasecredentials horen
+niet in deze tabel. PLATFORM_HOSTNAMES blijft bewust serverconfiguratie.

@@ -21,7 +21,7 @@ export async function addManager(_state: TenantState, form: FormData): Promise<T
       const existing = await tx.membership.findUnique({ where: { tenantId_userId: { tenantId, userId: user.id } } });
       if (existing) throw new Error('Existing membership');
       const membership = await tx.membership.create({ data: { tenantId, userId: user.id, role: 'ADMIN', status: 'ACTIVE' } });
-      await tx.auditLog.create({ data: { tenantId, action: 'manager.created', entityType: 'Membership', entityId: membership.id, metadata: { platformActorId: admin.id, userId: user.id } } });
+      await tx.auditLog.create({ data: { actorUserId: admin.id, actorName: admin.name, actorEmail: admin.email, tenantId, action: 'manager.created', entityType: 'Membership', entityId: membership.id, metadata: { platformActorId: admin.id, userId: user.id } } });
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
   } catch (error) {
     if ((error instanceof Error && error.message === 'Existing membership') || (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002')) return { error: 'Dit account heeft al een rol bij dit bedrijf. De bestaande rol blijft behouden.' };
@@ -57,7 +57,7 @@ export async function updateManager(_state: TenantState, form: FormData): Promis
         await tx.authSession.deleteMany({ where: { userId: user.id } });
         await tx.loginChallenge.updateMany({ where: { userId: user.id, consumedAt: null }, data: { consumedAt: new Date() } });
       }
-      await tx.auditLog.create({ data: { tenantId, action: status === 'DISABLED' ? 'manager.blocked' : 'manager.updated', entityType: 'Membership', entityId: membershipId, metadata: { platformActorId: admin.id, userId: user.id, previousStatus: membership.status, status } } });
+      await tx.auditLog.create({ data: { actorUserId: admin.id, actorName: admin.name, actorEmail: admin.email, tenantId, action: status === 'DISABLED' ? 'manager.blocked' : 'manager.updated', entityType: 'Membership', entityId: membershipId, metadata: { platformActorId: admin.id, userId: user.id, previousStatus: membership.status, status, before: { name: user.name, email: user.email }, after: { name, email } } } });
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
   } catch (error) {
     if (error instanceof Error && error.message === 'Shared identity') return { error: 'Dit gebruikersaccount wordt ook elders gebruikt. Naam en e-mailadres kunnen hier niet worden gewijzigd; de toegang tot dit bedrijf wel.' };

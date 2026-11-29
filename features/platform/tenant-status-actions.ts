@@ -19,7 +19,7 @@ export async function changeTenantStatus(_state: TenantState, form: FormData): P
       if (!allowed.includes(tenant.status)) throw new Error('TRANSITION');
       if (target === 'ARCHIVED' && String(form.get('confirmation') ?? '').trim() !== tenant.name) throw new Error('CONFIRM');
       await tx.tenant.update({ where: { id }, data: { status: target as 'ACTIVE' | 'SUSPENDED' | 'ARCHIVED', archivedAt: target === 'ARCHIVED' ? new Date() : null } });
-      await tx.auditLog.create({ data: { tenantId: id, action: target === 'ARCHIVED' ? 'tenant.archived' : target === 'SUSPENDED' ? 'tenant.suspended' : tenant.status === 'DRAFT' ? 'tenant.activated' : 'tenant.resumed', entityType: 'Tenant', entityId: id, metadata: { actorId: admin.id, previousStatus: tenant.status, status: target } } });
+      await tx.auditLog.create({ data: { actorUserId: admin.id, actorName: admin.name, actorEmail: admin.email, tenantId: id, action: target === 'ARCHIVED' ? 'tenant.archived' : target === 'SUSPENDED' ? 'tenant.suspended' : tenant.status === 'DRAFT' ? 'tenant.activated' : 'tenant.resumed', entityType: 'Tenant', entityId: id, metadata: { actorId: admin.id, previousStatus: tenant.status, status: target } } });
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : '';

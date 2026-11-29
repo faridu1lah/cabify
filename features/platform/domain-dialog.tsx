@@ -1,6 +1,6 @@
 'use client';
 import { startTransition, useActionState, useId, useRef, useState } from 'react';
-import { Globe2, Pencil, Plus, X } from 'lucide-react';
+import { ExternalLink, Globe2, Pencil, Plus, X } from 'lucide-react';
 import { saveDomain } from './domain-actions';
 import type { TenantState } from './actions';
 type Domain = { id: string; hostname: string; status: string };
@@ -18,5 +18,5 @@ function DomainForm({ tenantId, domain, title, close }: Props & { title: string;
 }
 /** Keep the development server's port without persisting it as part of a domain. */
 export function DomainLink({ hostname }: { hostname: string }) {
-  return <a href={`${hostname.endsWith('.localhost') ? 'http' : 'https'}://${hostname}`} target="_blank" rel="noopener noreferrer" onClick={event => { if (hostname.endsWith('.localhost')) { event.currentTarget.href = `${window.location.protocol}//${hostname}${window.location.port ? `:${window.location.port}` : ''}/`; } else { event.currentTarget.href = `https://${hostname}/`; } }}>{hostname} ↗</a>;
+  return <a href={`${hostname.endsWith('.localhost') ? 'http' : 'https'}://${hostname}`} className="pf-icon-link" aria-label={`${hostname} openen in nieuw tabblad`} target="_blank" rel="noopener noreferrer" onClick={event => { if (hostname.endsWith('.localhost')) { event.currentTarget.href = `${window.location.protocol}//${hostname}${window.location.port ? `:${window.location.port}` : ''}/`; } else { event.currentTarget.href = `https://${hostname}/`; } }}>{hostname}<ExternalLink size={15} strokeWidth={1.75} aria-hidden="true" /></a>;
 }

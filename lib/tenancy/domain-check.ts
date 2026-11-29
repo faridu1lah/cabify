@@ -5,10 +5,10 @@ import { isIP, BlockList } from 'node:net';
 import { createHash } from 'node:crypto';
 import { normalizeHostname } from './hostname';
 export const tokenHash = (token:string) => createHash('sha256').update(token).digest('hex');
-export function domainTarget() { return normalizeHostname(process.env.TENANT_DOMAIN_TARGET ?? ''); }
+export function domainTarget(value = process.env.TENANT_DOMAIN_TARGET ?? '') { return normalizeHostname(value); }
 /** Use the actual IPs displayed by the Vercel project, never infer ownership from them. */
-export function domainAddresses() {
- const values = (process.env.TENANT_DOMAIN_IPS ?? '').split(',').map(value => value.trim()).filter(Boolean);
+export function domainAddresses(value = process.env.TENANT_DOMAIN_IPS ?? '') {
+ const values = value.split(',').map(value => value.trim()).filter(Boolean);
  return values.length && values.every(value => isIP(value) === 4 && publicAddress(value)) ? [...new Set(values)] : [];
 }
 const blocked = new BlockList();

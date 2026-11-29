@@ -20,6 +20,7 @@ export async function manageUser(_state: TenantState, form: FormData): Promise<T
       if (!user) throw new UserManagementError('Gebruiker niet gevonden.');
       if (user.updatedAt.toISOString()!==String(form.get('version')??'')) throw new UserManagementError('Deze gebruiker is intussen gewijzigd. Vernieuw de pagina.');
       let revoke=false;
+      let revokedSessions=0;
       if(operation==='edit') {
         const name=String(form.get('name')??'').trim(), email=String(form.get('email')??'').trim().toLowerCase();
         if(name.length<2 || name.length>160 || email.length>254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new UserManagementError('Vul een naam en geldig e-mailadres in.');
@@ -34,12 +35,14 @@ export async function manageUser(_state: TenantState, form: FormData): Promise<T
       } else if(operation==='revoke-one') {
         const sessionId=String(form.get('sessionId')??'');
         if(!/^[0-9a-f-]{36}$/i.test(sessionId)) throw new UserManagementError('Ongeldige sessie.');
-        await tx.authSession.deleteMany({where:{id:sessionId,userId:id}});
+        revokedSessions=(await tx.authSession.deleteMany({where:{id:sessionId,userId:id}})).count;
       } else revoke=true;
       if(revoke){
-        await tx.authSession.deleteMany({where:{userId:id}});
+        revokedSessions=(await tx.authSession.deleteMany({where:{userId:id}})).count;
         await tx.loginChallenge.updateMany({where:{userId:id,consumedAt:null},data:{consumedAt:new Date()}});
       }
+      const after=await tx.user.findUniqueOrThrow({where:{id}});
+      await tx.auditLog.create({data:{actorUserId:admin.id,actorName:admin.name,actorEmail:admin.email,action:`user.${operation}`,entityType:'User',entityId:id,metadata:{before:{name:user.name,email:user.email,blocked:!!user.disabledAt},after:{name:after.name,email:after.email,blocked:!!after.disabledAt},revokedSessions}}});
     });
   } catch(error) {
     if(error instanceof Prisma.PrismaClientKnownRequestError) return {error:error.code==='P2002'?'Dit e-mailadres is al in gebruik.':'Opslaan is niet gelukt. Vernieuw de pagina en probeer opnieuw.'};

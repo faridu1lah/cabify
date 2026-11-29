@@ -1,5 +1,6 @@
 'use server';
 import { assertTenantWrite } from '@/lib/tenancy/write-access';
+import { getPlatformSettings } from '@/lib/platform/settings';
 import { revalidatePath } from 'next/cache';
 import { requireAdmin, requireTenantManager } from '@/lib/auth/session';
 import { getDb } from '@/lib/db/client';
@@ -15,8 +16,9 @@ export async function createTenant(_state: TenantState, form: FormData): Promise
   if (name.length < 2 || name.length > 160 || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || slug.length > 63 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254 || phone.length > 32) return { error: 'Controleer de bedrijfsnaam, unieke slug en het e-mailadres.' };
   try {
     await getDb().$transaction(async tx => {
-      const tenant = await tx.tenant.create({ data: { name, slug, contactEmail: email, contactPhone: phone || null, branding: { create: { displayName: name } } } });
-      await tx.auditLog.create({ data: { tenantId: tenant.id, action: 'tenant.created', entityType: 'Tenant', entityId: tenant.id, metadata: { platformActorId: admin.id } } });
+      const defaults = await getPlatformSettings();
+      const tenant = await tx.tenant.create({ data: { name, slug, bookingPolicy: defaults.defaultBookingPolicy, minimumLeadTimeMinutes: defaults.minimumLeadTimeMinutes, bookingHorizonDays: defaults.bookingHorizonDays, contactEmail: email, contactPhone: phone || null, branding: { create: { displayName: name } } } });
+      await tx.auditLog.create({ data: { actorUserId: admin.id, actorName: admin.name, actorEmail: admin.email, tenantId: tenant.id, action: 'tenant.created', entityType: 'Tenant', entityId: tenant.id, metadata: { platformActorId: admin.id } } });
     });
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') return { error: 'Deze slug is al in gebruik. Kies een andere.' };
@@ -51,7 +53,7 @@ export async function updateTenant(_state: TenantState, form: FormData): Promise
       if (changed.count !== 1) throw new Error('Concurrent update');
       // Keep the default storefront name in sync, preserving independently customized branding.
       await tx.tenantBranding.updateMany({ where: { tenantId: id, displayName: previous.name }, data: { displayName: name } });
-      await tx.auditLog.create({ data: { tenantId: id, action: 'tenant.updated', entityType: 'Tenant', entityId: id, metadata: { platformActorId: admin.id, previousStatus: previous.status } } });
+      await tx.auditLog.create({ data: { actorUserId: admin.id, actorName: admin.name, actorEmail: admin.email, tenantId: id, action: 'tenant.updated', entityType: 'Tenant', entityId: id, metadata: { platformActorId: admin.id, previousStatus: previous.status, before: { name: previous.name, slug: previous.slug, contactEmail: previous.contactEmail, contactPhone: previous.contactPhone }, after: { name, slug, contactEmail: email, contactPhone: phone || null } } } });
     });
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') return { error: 'Deze slug is al in gebruik. Kies een andere.' };

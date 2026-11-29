@@ -2,22 +2,19 @@ import 'server-only';
 import { PrismaNeon } from '@prisma/adapter-neon';
 import { PrismaClient } from '@/generated/prisma/client';
 
-const globalForPrisma = globalThis as unknown as { cabfiyPrisma?: PrismaClient; cabfiyPrismaConstructor?: typeof PrismaClient };
+// A new cache slot deliberately avoids clients that the previous hot-reload
+// implementation may already have disconnected.
+const globalForPrisma = globalThis as unknown as { cabfiyDbV2?: PrismaClient };
 
-/** Lazy initialization keeps builds and the UI demo working without a database URL. */
+/** One client per server process, including across Next.js hot reloads. */
 export function getDb(): PrismaClient {
-  // A regenerated client has a new constructor after hot reload. Never reuse
-  // an instance whose runtime model still describes the previous schema.
-  if (globalForPrisma.cabfiyPrisma && globalForPrisma.cabfiyPrismaConstructor === PrismaClient) {
-    return globalForPrisma.cabfiyPrisma;
-  }
-  const previousClient = globalForPrisma.cabfiyPrisma;
+  if (globalForPrisma.cabfiyDbV2) return globalForPrisma.cabfiyDbV2;
   const connectionString = process.env.DATABASE_URL;
   if (!connectionString) throw new Error('DATABASE_URL is niet ingesteld.');
-  const adapter = new PrismaNeon({ connectionString });
-  const client = new PrismaClient({ adapter });
-  globalForPrisma.cabfiyPrisma = client;
-  globalForPrisma.cabfiyPrismaConstructor = PrismaClient;
-  if (previousClient) void previousClient.$disconnect().catch(() => {});
+  const client = new PrismaClient({ adapter: new PrismaNeon({ connectionString }) });
+  globalForPrisma.cabfiyDbV2 = client;
+  // Never disconnect a shared client during requests or module replacement:
+  // outstanding requests may still hold it. Restart the dev server after
+  // prisma generate when the schema changes, so its runtime model is refreshed.
   return client;
 }

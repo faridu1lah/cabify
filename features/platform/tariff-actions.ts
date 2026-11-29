@@ -30,7 +30,7 @@ export async function saveTariff(_state: TenantState, form: FormData): Promise<T
       if (latest && latest.validFrom >= now) throw new Error('Scheduled tariff');
       await tx.tariffVersion.updateMany({ where: { tenantId, vehicleClassId: classId, publishedAt: { not: null }, validFrom: { lt: now }, OR: [{ validUntil: null }, { validUntil: { gt: now } }] }, data: { validUntil: now } });
       const tariff = await tx.tariffVersion.create({ data: { tenantId, vehicleClassId: classId, version: expectedVersion + 1, currency: cls.tenant.currency, ...raw, timeUnit: timeUnit as 'MINUTE' | 'HOUR', minimumHours, taxRate: new Prisma.Decimal(tax).div(100), validFrom: now, publishedAt: now } });
-      await tx.auditLog.create({ data: { tenantId, action: 'tariff.published', entityType: 'TariffVersion', entityId: tariff.id, metadata: { actorUserId: user.id, vehicleClassId: classId, version: tariff.version } } });
+      await tx.auditLog.create({ data: { actorUserId: user.id, actorName: user.name, actorEmail: user.email, tenantId, action: 'tariff.published', entityType: 'TariffVersion', entityId: tariff.id, metadata: { actorUserId: user.id, vehicleClassId: classId, version: tariff.version, after: { ...raw, minimumHours, timeUnit, taxPercent: tax } } } });
     });
   } catch (error) {
     if (error instanceof Error && error.message === 'Stale version') return { error: 'Dit tarief is intussen aangepast. Sluit de popup, vernieuw de pagina en probeer opnieuw.' };

@@ -1,10 +1,11 @@
 'use server';
+import { getPlatformSettings } from '@/lib/platform/settings';
 import { randomBytes } from 'node:crypto';
 import { requireAdmin } from '@/lib/auth/session';
 import { getDb } from '@/lib/db/client';
 import { assertTenantWrite } from '@/lib/tenancy/write-access';
 import { requireFeature } from '@/lib/billing/entitlements';
-import { tokenHash,domainTarget,inspectDomain } from '@/lib/tenancy/domain-check';
+import { tokenHash,domainTarget,domainAddresses,inspectDomain } from '@/lib/tenancy/domain-check';
 import { isLocalDomain } from '@/lib/tenancy/hostname';
 import { revalidatePath } from 'next/cache';
 import type { TenantState } from './actions';
@@ -22,12 +23,13 @@ export async function verifyDomain(_state:TenantState,form:FormData):Promise<Ten
    if(domain.checkedAt&&Date.now()-domain.checkedAt.getTime()<15000)return {error:'Wacht 15 seconden voordat u opnieuw controleert.'};
    // Check access before network activity, then recheck under lock when saving.
    await db.$transaction(async tx=>{await assertTenantWrite(tx,domain.tenantId,actor);await requireFeature(tx,domain.tenantId,'customDomain');});
-   const result=await inspectDomain(domain.hostname,domain.verificationTokenHash,domainTarget());
+   const settings=await getPlatformSettings();
+   const result=await inspectDomain(domain.hostname,domain.verificationTokenHash,domainTarget(settings.domainTarget??''),domainAddresses(settings.domainIps??''));
    await db.$transaction(async tx=>{
     await assertTenantWrite(tx,domain.tenantId,actor);await requireFeature(tx,domain.tenantId,'customDomain');
     const updated=await tx.tenantDomain.updateMany({where:{id,updatedAt:domain.updatedAt,status:{not:'DISABLED'}},data:{status:result.verified?'VERIFIED':'PENDING',verifiedAt:result.verified?domain.verifiedAt??new Date():null,dnsStatus:result.dnsStatus,httpsStatus:result.httpsStatus,certificateExpiresAt:result.certificateExpiresAt,checkedAt:new Date()}});
     if(updated.count!==1)throw new Error('STALE');
-    await tx.auditLog.create({data:{tenantId:domain.tenantId,action:'domain.checked',entityType:'TenantDomain',entityId:id,metadata:{actorId:actor.id,verified:result.verified,dns:result.dnsStatus,https:result.httpsStatus}}});
+    await tx.auditLog.create({data:{actorUserId:actor.id,actorName:actor.name,actorEmail:actor.email,tenantId:domain.tenantId,action:'domain.checked',entityType:'TenantDomain',entityId:id,metadata:{actorId:actor.id,verified:result.verified,dns:result.dnsStatus,https:result.httpsStatus}}});
    });
   }
  }catch{return {error:'Controle niet opgeslagen. Controleer pakket/toegang en vernieuw de pagina.'};}

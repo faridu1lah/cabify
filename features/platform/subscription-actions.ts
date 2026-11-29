@@ -25,7 +25,7 @@ export async function assignPlan(_state: TenantState, form: FormData): Promise<T
       if (!plan.customDomain && await tx.tenantDomain.count({ where: { tenantId, status: { not: 'DISABLED' } } })) throw new EntitlementError('Dit bedrijf heeft domeinkoppelingen. Schakel deze eerst uit of kies een pakket met eigen domein.');
       const data = { planId, status: 'ACTIVE' as const, trialEndsAt: null, currentPeriodEnd: null, cancelledAt: null };
       const subscription = await tx.subscription.upsert({ where: { tenantId }, create: { tenantId, ...data }, update: data });
-      await tx.auditLog.create({ data: { tenantId, action: 'subscription.assigned', entityType: 'Subscription', entityId: subscription.id, metadata: { actorId: admin.id, previousPlanId: previous?.planId ?? null, previousStatus: previous?.status ?? null, planId } } });
+      await tx.auditLog.create({ data: { actorUserId: admin.id, actorName: admin.name, actorEmail: admin.email, tenantId, action: 'subscription.assigned', entityType: 'Subscription', entityId: subscription.id, metadata: { actorId: admin.id, previousPlanId: previous?.planId ?? null, previousStatus: previous?.status ?? null, planId } } });
     });
   } catch (error) {
     return { error: error instanceof EntitlementError ? error.message : 'Pakket koppelen is niet gelukt. Vernieuw de pagina en probeer opnieuw.' };

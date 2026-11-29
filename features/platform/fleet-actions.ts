@@ -51,7 +51,7 @@ export async function saveDriver(_state: TenantState, form: FormData): Promise<T
       }
       const data = { name, phone: phone || null, isActive: status === 'active', membershipId: membership.id };
       const driver = id ? await tx.driver.update({ where: { tenantId_id: { tenantId, id } }, data }) : await tx.driver.create({ data: { tenantId, ...data } });
-      await tx.auditLog.create({ data: { tenantId, action: id ? 'driver.updated' : 'driver.created', entityType: 'Driver', entityId: driver.id, metadata: { platformActorId: admin.id, userId: membership.userId } } });
+      await tx.auditLog.create({ data: { actorUserId: admin.id, actorName: admin.name, actorEmail: admin.email, tenantId, action: id ? 'driver.updated' : 'driver.created', entityType: 'Driver', entityId: driver.id, metadata: { platformActorId: admin.id, userId: membership.userId, before: existing ? { name: existing.name, phone: existing.phone, isActive: existing.isActive } : null, after: { name, phone: phone || null, email, isActive: status === 'active' } } } });
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
   } catch (error) {
     if (error instanceof EntitlementError) return { error: error.message };
@@ -81,6 +81,7 @@ export async function saveVehicle(_state: TenantState, form: FormData): Promise<
       await assertTenantWrite(tx, tenantId, admin);
       const tenant = await tx.tenant.findUnique({ where: { id: tenantId } });
       if (!tenant || tenant.status === 'ARCHIVED') throw new Error('Unavailable tenant');
+      const previousVehicle = id ? await tx.vehicle.findUnique({ where: { tenantId_id: { tenantId, id } } }) : null;
       if (!id) await requireCapacity(tx, tenantId, 'vehicle');
       const vehicleClass = classId === 'new'
         ? await tx.vehicleClass.create({ data: { tenantId, code: `class-${randomUUID().slice(0, 30)}`, name: className, passengers, luggage } })
@@ -90,7 +91,7 @@ export async function saveVehicle(_state: TenantState, form: FormData): Promise<
       if (duplicate) throw new Error('Duplicate registration');
       const data = { name, registration, icon: icon as VehicleIcon, vehicleClassId: vehicleClass.id, isActive: status === 'active' };
       const vehicle = id ? await tx.vehicle.update({ where: { tenantId_id: { tenantId, id } }, data }) : await tx.vehicle.create({ data: { tenantId, ...data } });
-      await tx.auditLog.create({ data: { tenantId, action: id ? 'vehicle.updated' : 'vehicle.created', entityType: 'Vehicle', entityId: vehicle.id, metadata: { platformActorId: admin.id, vehicleClassId: vehicleClass.id } } });
+      await tx.auditLog.create({ data: { actorUserId: admin.id, actorName: admin.name, actorEmail: admin.email, tenantId, action: id ? 'vehicle.updated' : 'vehicle.created', entityType: 'Vehicle', entityId: vehicle.id, metadata: { platformActorId: admin.id, vehicleClassId: vehicleClass.id, before: previousVehicle ? { name: previousVehicle.name, registration: previousVehicle.registration, icon: previousVehicle.icon, vehicleClassId: previousVehicle.vehicleClassId, isActive: previousVehicle.isActive } : null, after: data } } });
     });
   } catch (error) {
     if (error instanceof EntitlementError) return { error: error.message };

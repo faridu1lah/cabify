@@ -511,19 +511,24 @@ model Subscription {
 
 model AuditLog {
   id                String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  tenantId          String      @db.Uuid
+  tenantId          String?     @db.Uuid
+  actorUserId       String?     @db.Uuid
+  actorName         String?     @db.VarChar(160)
+  actorEmail        String?     @db.VarChar(254)
   actorMembershipId String?     @db.Uuid
   action            String      @db.VarChar(100)
   entityType        String      @db.VarChar(100)
   entityId          String      @db.VarChar(100)
   metadata          Json?
   createdAt         DateTime    @default(now()) @db.Timestamptz(3)
-  tenant            Tenant      @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  tenant            Tenant?     @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   actor             Membership? @relation(fields: [tenantId, actorMembershipId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
 
   @@index([tenantId, createdAt])
   @@index([tenantId, entityType, entityId])
   @@index([tenantId, actorMembershipId])
+  @@index([actorUserId, createdAt])
+  @@index([createdAt, id])
 }
 
 /// Email outbox; creating a booking and scheduling its message share one transaction.
@@ -574,4 +579,17 @@ model AuthSession {
 
   @@index([userId])
   @@index([expiresAt])
+}
+
+model PlatformSettings {
+  id                     String   @id @default("platform") @db.VarChar(16)
+  name                   String   @default("Cabfiy") @db.VarChar(100)
+  contactEmail           String?  @db.VarChar(254)
+  contactPhone           String?  @db.VarChar(32)
+  defaultBookingPolicy   BookingPolicy @default(REQUEST)
+  minimumLeadTimeMinutes Int      @default(60)
+  bookingHorizonDays     Int      @default(365)
+  domainTarget           String?  @db.VarChar(253)
+  domainIps              String?  @db.VarChar(500)
+  updatedAt              DateTime @updatedAt @db.Timestamptz(3)
 }
