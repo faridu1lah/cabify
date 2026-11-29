@@ -1,0 +1,14 @@
+'use client';
+import { useActionState, useState, startTransition } from 'react';
+import { Building2, Save } from 'lucide-react';
+import { updateTenant, type TenantState } from './actions';
+export type TenantDetails = { id: string; name: string; slug: string; contactEmail: string | null; contactPhone: string | null; status: string; createdAt: string; drivers: number; vehicles: number };
+export function TenantEditor({ tenant, onSaved, company = false }: { tenant: TenantDetails; company?: boolean; onSaved?: () => void }) {
+  const [state, action, pending] = useActionState<TenantState, FormData>(async (previous, form) => {
+    const result = await updateTenant(previous, form);
+    if (result.success) onSaved?.();
+    return result;
+  }, {});
+  const [draft, setDraft] = useState({ name: tenant.name, slug: tenant.slug, email: tenant.contactEmail ?? '', phone: tenant.contactPhone ?? '', status: tenant.status });
+  return <section className="pf-card pf-new-tenant"><div className="pf-section-icon"><Building2 size={20} /></div><h2 id="tenant-editor-title">Bedrijfsgegevens</h2><p className="pf-muted" id="tenant-editor-description">Bekijk en beheer {tenant.name}.</p><div className="pf-tenant-meta">{tenant.vehicles} voertuigen · {tenant.drivers} chauffeurs</div><form onSubmit={event => { event.preventDefault(); const data = new FormData(event.currentTarget); startTransition(() => action(data)); }} className="pf-form"><input type="hidden" name="id" value={tenant.id} /><fieldset disabled={pending || tenant.status === 'ARCHIVED'} className="pf-editor-fields"><label htmlFor="edit-name">Bedrijfsnaam</label><input id="edit-name" name="name" value={draft.name} onChange={event => setDraft({ ...draft, name: event.target.value })} minLength={2} maxLength={160} required />{!company && <><label htmlFor="edit-slug">Unieke slug</label><input id="edit-slug" name="slug" value={draft.slug} onChange={event => setDraft({ ...draft, slug: event.target.value })} pattern="[a-z0-9]+(-[a-z0-9]+)*" maxLength={63} required /></>}<label htmlFor="edit-email">Contact e-mailadres</label><input id="edit-email" name="email" type="email" value={draft.email} onChange={event => setDraft({ ...draft, email: event.target.value })} maxLength={254} required /><label htmlFor="edit-phone">Telefoonnummer <span className="pf-muted">(optioneel)</span></label><input id="edit-phone" name="phone" type="tel" value={draft.phone} onChange={event => setDraft({ ...draft, phone: event.target.value })} maxLength={32} /><button className="pf-primary" disabled={pending}><Save size={17} />{pending ? 'Opslaan…' : 'Wijzigingen opslaan'}</button></fieldset>{state.error && <p className="pf-error" role="alert">{state.error}</p>}{state.success && <p className="pf-success" role="status">{state.success}</p>}{tenant.status === 'ARCHIVED' && <p className="pf-helper">Dit bedrijf is gearchiveerd en kan niet worden bewerkt.</p>}</form></section>;
+}

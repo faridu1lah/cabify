@@ -1,0 +1,577 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum TenantStatus {
+  DRAFT
+  ACTIVE
+  SUSPENDED
+  ARCHIVED
+}
+
+enum MemberRole {
+  CUSTOMER
+  OWNER
+  ADMIN
+  PLANNER
+  DRIVER
+}
+
+enum MemberStatus {
+  INVITED
+  ACTIVE
+  DISABLED
+}
+
+enum DomainStatus {
+  PENDING
+  VERIFIED
+  DISABLED
+}
+
+enum BookingMode {
+  TRANSFER
+  HOURLY
+}
+
+enum BookingPolicy {
+  REQUEST
+  INSTANT
+}
+
+enum BookingStatus {
+  REQUESTED
+  CONFIRMED
+  ASSIGNED
+  EN_ROUTE
+  ARRIVED
+  PICKED_UP
+  COMPLETED
+  CANCELLED
+  REJECTED
+}
+
+enum PaymentMethod {
+  CARD_AT_DRIVER
+  CASH_AT_DRIVER
+  ONLINE
+}
+
+enum PaymentStatus {
+  UNPAID
+  PENDING
+  PAID
+  PARTIALLY_REFUNDED
+  REFUNDED
+  FAILED
+}
+
+enum TimeUnit {
+  MINUTE
+  HOUR
+}
+
+enum SubscriptionStatus {
+  TRIALING
+  ACTIVE
+  PAST_DUE
+  CANCELLED
+}
+
+enum NotificationStatus {
+  PENDING
+  PROCESSING
+  SENT
+  FAILED
+}
+
+/// A tenant is an independent taxi company, not a public marketplace listing.
+model Tenant {
+  id                     String                 @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  slug                   String                 @unique @db.VarChar(63)
+  name                   String                 @db.VarChar(160)
+  status                 TenantStatus           @default(DRAFT)
+  contactEmail           String?                @db.VarChar(254)
+  contactPhone           String?                @db.VarChar(32)
+  timezone               String                 @default("Europe/Amsterdam") @db.VarChar(64)
+  locale                 String                 @default("nl-NL") @db.VarChar(16)
+  currency               String                 @default("EUR") @db.Char(3)
+  bookingPolicy          BookingPolicy          @default(REQUEST)
+  minimumLeadTimeMinutes Int                    @default(60)
+  bookingHorizonDays     Int                    @default(365)
+  createdAt              DateTime               @default(now()) @db.Timestamptz(3)
+  updatedAt              DateTime               @updatedAt @db.Timestamptz(3)
+  archivedAt             DateTime?              @db.Timestamptz(3)
+  branding               TenantBranding?
+  domains                TenantDomain[]
+  memberships            Membership[]
+  customers              Customer[]
+  drivers                Driver[]
+  vehicleClasses         VehicleClass[]
+  vehicles               Vehicle[]
+  availabilityBlocks     AvailabilityBlock[]
+  tariffs                TariffVersion[]
+  bookings               Booking[]
+  priceSnapshots         BookingPriceSnapshot[]
+  bookingAccessTokens    BookingAccessToken[]
+  bookingEvents          BookingEvent[]
+  assignments            Assignment[]
+  subscription           Subscription?
+  auditLogs              AuditLog[]
+  notifications          Notification[]
+}
+
+model TenantBranding {
+  tenantId     String   @id @db.Uuid
+  displayName  String   @db.VarChar(160)
+  logoUrl      String?  @db.Text
+  primaryColor String   @default("#1C2541") @db.Char(7)
+  accentColor  String   @default("#F5A623") @db.Char(7)
+  defaultTheme String   @default("dark") @db.VarChar(8)
+  welcomeTitle String   @default("Plan uw reis.") @db.VarChar(160)
+  welcomeText  String?  @db.VarChar(500)
+  updatedAt    DateTime @updatedAt @db.Timestamptz(3)
+  tenant       Tenant   @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+}
+
+model TenantDomain {
+  id                    String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId              String       @db.Uuid
+  hostname              String       @unique @db.VarChar(253)
+  status                DomainStatus @default(PENDING)
+  verificationTokenHash String?      @db.VarChar(64)
+  verificationRecord    String?      @db.VarChar(100)
+  dnsStatus             String       @default("UNCHECKED") @db.VarChar(32)
+  httpsStatus           String       @default("UNCHECKED") @db.VarChar(32)
+  checkedAt             DateTime?    @db.Timestamptz(3)
+  certificateExpiresAt  DateTime?    @db.Timestamptz(3)
+  verifiedAt            DateTime?    @db.Timestamptz(3)
+  createdAt             DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt             DateTime     @updatedAt @db.Timestamptz(3)
+  tenant                Tenant       @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([tenantId, status])
+}
+
+/// Global identity; permissions belong to Membership, never to the user's email.
+/// An authentication provider can be connected later using its immutable subject.
+enum PlatformRole {
+  USER
+  SUPERADMIN
+}
+
+model User {
+  id              String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  platformRole    PlatformRole     @default(USER)
+  loginChallenges LoginChallenge[]
+  sessions        AuthSession[]
+  email           String           @unique @db.VarChar(254)
+  name            String?          @db.VarChar(160)
+  authSubject     String?          @unique @db.VarChar(255)
+  emailVerifiedAt DateTime?        @db.Timestamptz(3)
+  disabledAt      DateTime?        @db.Timestamptz(3)
+  createdAt       DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime         @updatedAt @db.Timestamptz(3)
+  memberships     Membership[]
+}
+
+model Membership {
+  id            String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId      String         @db.Uuid
+  userId        String         @db.Uuid
+  role          MemberRole
+  status        MemberStatus   @default(INVITED)
+  createdAt     DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime       @updatedAt @db.Timestamptz(3)
+  tenant        Tenant         @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  user          User           @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  driver        Driver?
+  customers     Customer[]
+  bookingEvents BookingEvent[]
+  assignments   Assignment[]   @relation("AssignedBy")
+  auditLogs     AuditLog[]
+
+  @@unique([tenantId, userId])
+  @@unique([tenantId, id])
+  @@index([userId, status])
+  @@index([tenantId, role, status])
+}
+
+/// Guest customers do not need a User or membership.
+model Customer {
+  id           String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId     String      @db.Uuid
+  membershipId String?     @db.Uuid
+  name         String      @db.VarChar(160)
+  email        String?     @db.VarChar(254)
+  phone        String?     @db.VarChar(32)
+  createdAt    DateTime    @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime    @updatedAt @db.Timestamptz(3)
+  tenant       Tenant      @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  membership   Membership? @relation(fields: [tenantId, membershipId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  bookings     Booking[]
+
+  @@unique([tenantId, id])
+  @@index([tenantId, email])
+  @@index([tenantId, membershipId])
+}
+
+model VehicleClass {
+  id          String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId    String          @db.Uuid
+  code        String          @db.VarChar(40)
+  name        String          @db.VarChar(100)
+  description String?         @db.VarChar(500)
+  passengers  Int
+  luggage     Int
+  imageUrl    String?         @db.Text
+  sortOrder   Int             @default(0)
+  isActive    Boolean         @default(true)
+  createdAt   DateTime        @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime        @updatedAt @db.Timestamptz(3)
+  tenant      Tenant          @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  vehicles    Vehicle[]
+  tariffs     TariffVersion[]
+  bookings    Booking[]
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, code])
+  @@index([tenantId, isActive, sortOrder])
+}
+
+enum VehicleIcon {
+  SEDAN
+  TAXI
+  SUV
+  VAN
+  ELECTRIC
+  ACCESSIBLE
+}
+
+model Vehicle {
+  id                 String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId           String              @db.Uuid
+  vehicleClassId     String              @db.Uuid
+  icon               VehicleIcon @default(SEDAN)
+  registration       String              @db.VarChar(24)
+  name               String              @db.VarChar(100)
+  isActive           Boolean             @default(true)
+  createdAt          DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt          DateTime            @updatedAt @db.Timestamptz(3)
+  tenant             Tenant              @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  vehicleClass       VehicleClass        @relation(fields: [tenantId, vehicleClassId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  assignments        Assignment[]
+  availabilityBlocks AvailabilityBlock[]
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, registration])
+  @@index([tenantId, vehicleClassId, isActive])
+}
+
+model Driver {
+  id                 String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId           String              @db.Uuid
+  membershipId       String?             @db.Uuid
+  name               String              @db.VarChar(160)
+  phone              String?             @db.VarChar(32)
+  isActive           Boolean             @default(true)
+  createdAt          DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt          DateTime            @updatedAt @db.Timestamptz(3)
+  tenant             Tenant              @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  membership         Membership?         @relation(fields: [tenantId, membershipId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  assignments        Assignment[]
+  availabilityBlocks AvailabilityBlock[]
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, membershipId])
+  @@index([tenantId, isActive])
+}
+
+/// Exactly one resource per block; CHECK constraints are in the SQL migration.
+model AvailabilityBlock {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId  String   @db.Uuid
+  driverId  String?  @db.Uuid
+  vehicleId String?  @db.Uuid
+  startsAt  DateTime @db.Timestamptz(3)
+  endsAt    DateTime @db.Timestamptz(3)
+  reason    String   @db.VarChar(255)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  driver    Driver?  @relation(fields: [tenantId, driverId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  vehicle   Vehicle? @relation(fields: [tenantId, vehicleId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([tenantId, driverId, startsAt])
+  @@index([tenantId, vehicleId, startsAt])
+}
+
+/// Publish a new version rather than editing the prices of a published version.
+model TariffVersion {
+  id             String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId       String       @db.Uuid
+  vehicleClassId String       @db.Uuid
+  version        Int
+  currency       String       @default("EUR") @db.Char(3)
+  baseAmount     Decimal      @db.Decimal(12, 4)
+  perKmAmount    Decimal      @db.Decimal(12, 4)
+  timeAmount     Decimal      @db.Decimal(12, 4)
+  timeUnit       TimeUnit     @default(MINUTE)
+  hourlyAmount   Decimal      @db.Decimal(12, 4)
+  minimumAmount  Decimal      @default(0) @db.Decimal(12, 4)
+  minimumHours   Int          @default(2)
+  taxRate        Decimal      @default(0) @db.Decimal(5, 4)
+  validFrom      DateTime     @db.Timestamptz(3)
+  validUntil     DateTime?    @db.Timestamptz(3)
+  publishedAt    DateTime?    @db.Timestamptz(3)
+  createdAt      DateTime     @default(now()) @db.Timestamptz(3)
+  tenant         Tenant       @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  vehicleClass   VehicleClass @relation(fields: [tenantId, vehicleClassId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  bookings       Booking[]
+
+  @@unique([tenantId, id, vehicleClassId])
+  @@unique([tenantId, vehicleClassId, version])
+  @@index([tenantId, vehicleClassId, validFrom])
+}
+
+model Booking {
+  id                 String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId           String                @db.Uuid
+  reference          String                @db.VarChar(32)
+  idempotencyKey     String                @db.VarChar(128)
+  customerId         String?               @db.Uuid
+  vehicleClassId     String                @db.Uuid
+  tariffVersionId    String                @db.Uuid
+  mode               BookingMode           @default(TRANSFER)
+  status             BookingStatus         @default(REQUESTED)
+  paymentMethod      PaymentMethod         @default(CARD_AT_DRIVER)
+  paymentStatus      PaymentStatus         @default(UNPAID)
+  pickupAt           DateTime              @db.Timestamptz(3)
+  estimatedEndAt     DateTime              @db.Timestamptz(3)
+  timezone           String                @default("Europe/Amsterdam") @db.VarChar(64)
+  passengers         Int
+  luggage            Int                   @default(0)
+  durationHours      Int?
+  childSeats         Int                   @default(0)
+  distanceMeters     Int?
+  durationSeconds    Int?
+  pickupPlaceId      String?               @db.VarChar(255)
+  pickupAddress      String                @db.VarChar(500)
+  destinationPlaceId String?               @db.VarChar(255)
+  destinationAddress String?               @db.VarChar(500)
+  contactName        String                @db.VarChar(160)
+  contactEmail       String                @db.VarChar(254)
+  contactPhone       String                @db.VarChar(32)
+  instructions       String?               @db.VarChar(1000)
+  flightNumber       String?               @db.VarChar(20)
+  cancellationReason String?               @db.VarChar(500)
+  cancelledAt        DateTime?             @db.Timestamptz(3)
+  confirmedAt        DateTime?             @db.Timestamptz(3)
+  completedAt        DateTime?             @db.Timestamptz(3)
+  revision           Int                   @default(1)
+  createdAt          DateTime              @default(now()) @db.Timestamptz(3)
+  updatedAt          DateTime              @updatedAt @db.Timestamptz(3)
+  tenant             Tenant                @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  customer           Customer?             @relation(fields: [tenantId, customerId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  vehicleClass       VehicleClass          @relation(fields: [tenantId, vehicleClassId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  tariffVersion      TariffVersion         @relation(fields: [tenantId, tariffVersionId, vehicleClassId], references: [tenantId, id, vehicleClassId], onDelete: Restrict, onUpdate: Restrict)
+  priceSnapshot      BookingPriceSnapshot?
+  accessTokens       BookingAccessToken[]
+  events             BookingEvent[]
+  assignments        Assignment[]
+  notifications      Notification[]
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, reference])
+  @@unique([tenantId, idempotencyKey])
+  @@index([tenantId, status, pickupAt])
+  @@index([tenantId, pickupAt])
+  @@index([tenantId, customerId, pickupAt])
+  @@index([tenantId, vehicleClassId])
+  @@index([tenantId, tariffVersionId, vehicleClassId])
+}
+
+/// Immutable after insertion, enforced by a database trigger.
+/// Components are exclusive of tax; totalCents = subtotalCents + taxCents.
+model BookingPriceSnapshot {
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId         String   @db.Uuid
+  bookingId        String   @db.Uuid
+  currency         String   @default("EUR") @db.Char(3)
+  tariffVersion    Int
+  vehicleClassName String   @db.VarChar(100)
+  baseCents        Int
+  distanceCents    Int      @default(0)
+  timeCents        Int      @default(0)
+  extrasCents      Int      @default(0)
+  discountCents    Int      @default(0)
+  subtotalCents    Int
+  taxCents         Int
+  totalCents       Int
+  taxRate          Decimal  @db.Decimal(5, 4)
+  createdAt        DateTime @default(now()) @db.Timestamptz(3)
+  tenant           Tenant   @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  booking          Booking  @relation(fields: [tenantId, bookingId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([tenantId, bookingId])
+}
+
+/// Store SHA-256 hashes only; never save a raw guest access token.
+model BookingAccessToken {
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId  String    @db.Uuid
+  bookingId String    @db.Uuid
+  tokenHash String    @unique @db.Char(64)
+  expiresAt DateTime  @db.Timestamptz(3)
+  revokedAt DateTime? @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  tenant    Tenant    @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  booking   Booking   @relation(fields: [tenantId, bookingId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([tenantId, bookingId])
+  @@index([expiresAt])
+}
+
+model BookingEvent {
+  id                String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId          String         @db.Uuid
+  bookingId         String         @db.Uuid
+  actorMembershipId String?        @db.Uuid
+  fromStatus        BookingStatus?
+  toStatus          BookingStatus
+  reason            String?        @db.VarChar(500)
+  createdAt         DateTime       @default(now()) @db.Timestamptz(3)
+  tenant            Tenant         @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  booking           Booking        @relation(fields: [tenantId, bookingId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  actor             Membership?    @relation(fields: [tenantId, actorMembershipId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([tenantId, bookingId, createdAt])
+  @@index([tenantId, actorMembershipId])
+}
+
+/// Each row is one reservation. Reassign by releasing the old row and inserting a new one.
+/// SQL adds one-active-assignment and non-overlapping driver/vehicle constraints.
+model Assignment {
+  id                     String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId               String      @db.Uuid
+  bookingId              String      @db.Uuid
+  driverId               String      @db.Uuid
+  vehicleId              String      @db.Uuid
+  assignedByMembershipId String?     @db.Uuid
+  startsAt               DateTime    @db.Timestamptz(3)
+  endsAt                 DateTime    @db.Timestamptz(3)
+  releasedAt             DateTime?   @db.Timestamptz(3)
+  createdAt              DateTime    @default(now()) @db.Timestamptz(3)
+  tenant                 Tenant      @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  booking                Booking     @relation(fields: [tenantId, bookingId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  driver                 Driver      @relation(fields: [tenantId, driverId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  vehicle                Vehicle     @relation(fields: [tenantId, vehicleId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+  assignedBy             Membership? @relation("AssignedBy", fields: [tenantId, assignedByMembershipId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([tenantId, bookingId])
+  @@index([tenantId, driverId, startsAt])
+  @@index([tenantId, vehicleId, startsAt])
+  @@index([tenantId, assignedByMembershipId])
+}
+
+/// Subscription prices and provider integration are intentionally not fixed yet.
+model Plan {
+  id            String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code          String         @unique @db.VarChar(40)
+  name          String         @db.VarChar(100)
+  maxDrivers    Int?
+  maxVehicles   Int?
+  customDomain  Boolean        @default(false)
+  widget        Boolean        @default(false)
+  isActive      Boolean        @default(true)
+  subscriptions Subscription[]
+}
+
+model Subscription {
+  id                     String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId               String             @unique @db.Uuid
+  planId                 String             @db.Uuid
+  status                 SubscriptionStatus @default(TRIALING)
+  providerCustomerId     String?            @unique @db.VarChar(255)
+  providerSubscriptionId String?            @unique @db.VarChar(255)
+  trialEndsAt            DateTime?          @db.Timestamptz(3)
+  currentPeriodEnd       DateTime?          @db.Timestamptz(3)
+  cancelledAt            DateTime?          @db.Timestamptz(3)
+  createdAt              DateTime           @default(now()) @db.Timestamptz(3)
+  updatedAt              DateTime           @updatedAt @db.Timestamptz(3)
+  tenant                 Tenant             @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  plan                   Plan               @relation(fields: [planId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([planId, status])
+}
+
+model AuditLog {
+  id                String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId          String      @db.Uuid
+  actorMembershipId String?     @db.Uuid
+  action            String      @db.VarChar(100)
+  entityType        String      @db.VarChar(100)
+  entityId          String      @db.VarChar(100)
+  metadata          Json?
+  createdAt         DateTime    @default(now()) @db.Timestamptz(3)
+  tenant            Tenant      @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  actor             Membership? @relation(fields: [tenantId, actorMembershipId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([tenantId, createdAt])
+  @@index([tenantId, entityType, entityId])
+  @@index([tenantId, actorMembershipId])
+}
+
+/// Email outbox; creating a booking and scheduling its message share one transaction.
+model Notification {
+  id               String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId         String             @db.Uuid
+  bookingId        String?            @db.Uuid
+  deduplicationKey String             @db.VarChar(160)
+  template         String             @db.VarChar(100)
+  recipientEmail   String             @db.VarChar(254)
+  status           NotificationStatus @default(PENDING)
+  attempts         Int                @default(0)
+  nextAttemptAt    DateTime           @default(now()) @db.Timestamptz(3)
+  lockedUntil      DateTime?          @db.Timestamptz(3)
+  sentAt           DateTime?          @db.Timestamptz(3)
+  lastErrorCode    String?            @db.VarChar(100)
+  createdAt        DateTime           @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime           @updatedAt @db.Timestamptz(3)
+  tenant           Tenant             @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  booking          Booking?           @relation(fields: [tenantId, bookingId], references: [tenantId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([tenantId, deduplicationKey])
+  @@index([status, nextAttemptAt])
+  @@index([tenantId, bookingId])
+}
+
+model LoginChallenge {
+  id          String    @id @default(uuid()) @db.Uuid
+  userId      String    @db.Uuid
+  browserHash String    @db.Char(64)
+  codeHash    String    @db.Char(64)
+  attempts    Int       @default(0)
+  expiresAt   DateTime  @db.Timestamptz(3)
+  consumedAt  DateTime? @db.Timestamptz(3)
+  createdAt   DateTime  @default(now()) @db.Timestamptz(3)
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
+model AuthSession {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  tokenHash String   @unique @db.Char(64)
+  expiresAt DateTime @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}

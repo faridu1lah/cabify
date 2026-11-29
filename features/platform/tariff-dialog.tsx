@@ -1,0 +1,19 @@
+'use client';
+import { startTransition, useActionState, useId, useRef, useState } from 'react';
+import { Euro, Pencil, Plus, X } from 'lucide-react';
+import { saveTariff } from './tariff-actions';
+import type { TenantState } from './actions';
+export type TariffData = { version: number; baseAmount: string; perKmAmount: string; timeAmount: string; hourlyAmount: string; minimumAmount: string; timeUnit: string; minimumHours: number; taxPercent: string };
+type Props = { tenantId: string; classId: string; className: string; currency: string; tariff?: TariffData; disabled: boolean };
+export function TariffDialog(props: Props) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [open, setOpen] = useState(false);
+  const title = useId();
+  return <><button type="button" className={props.tariff ? 'pf-edit-button' : 'pf-primary'} aria-label={`Tarieven ${props.className} ${props.tariff ? 'bewerken' : 'instellen'}`} disabled={props.disabled} onClick={() => { setOpen(true); dialog.current?.showModal(); }}>{props.tariff ? <Pencil size={17} /> : <><Plus size={17} />Instellen</>}</button><dialog ref={dialog} className="pf-tenant-dialog" aria-labelledby={title} onClose={() => setOpen(false)}><button type="button" className="pf-dialog-close" aria-label="Popup sluiten" onClick={() => dialog.current?.close()}><X size={20} /></button>{open && <TariffForm {...props} title={title} close={() => dialog.current?.close()} />}</dialog></>;
+}
+function TariffForm({ tenantId, classId, className, currency, tariff, title, close }: Props & { title: string; close: () => void }) {
+  const id = useId();
+  const [state, action, pending] = useActionState<TenantState, FormData>(async (previous, data) => { const result = await saveTariff(previous, data); if (result.success) close(); return result; }, {});
+  const amounts = [{ key: 'baseAmount', label: 'Starttarief' }, { key: 'perKmAmount', label: 'Prijs per kilometer' }, { key: 'timeAmount', label: 'Tijdtarief voor transfers' }, { key: 'minimumAmount', label: 'Minimumprijs transfer' }, { key: 'hourlyAmount', label: 'Prijs per uurboeking' }] as const;
+  return <section className="pf-card pf-new-tenant"><div className="pf-section-icon"><Euro size={20} /></div><h2 id={title}>Tarieven · {className}</h2><p className="pf-muted">Bedragen in {currency}, exclusief btw.</p><form className="pf-form" onSubmit={event => { event.preventDefault(); const data = new FormData(event.currentTarget); startTransition(() => action(data)); }}><input type="hidden" name="tenantId" value={tenantId} /><input type="hidden" name="classId" value={classId} /><input type="hidden" name="version" value={tariff?.version ?? 0} /><fieldset className="pf-editor-fields" disabled={pending}>{amounts.map(({key,label}) => <div className="pf-tariff-field" key={key}><label htmlFor={`${id}-${key}`}>{label}</label><input id={`${id}-${key}`} name={key} type="text" inputMode="decimal" defaultValue={tariff?.[key] ?? '0'} maxLength={13} required /></div>)}<label htmlFor={`${id}-unit`}>Eenheid tijdtarief transfer</label><select id={`${id}-unit`} name="timeUnit" defaultValue={tariff?.timeUnit ?? 'MINUTE'}><option value="MINUTE">Per minuut</option><option value="HOUR">Per uur</option></select><div className="pf-capacity-fields"><div><label htmlFor={`${id}-hours`}>Minimaal aantal uren</label><input id={`${id}-hours`} name="minimumHours" type="number" min={1} max={168} step={1} defaultValue={tariff?.minimumHours ?? 2} required /></div><div><label htmlFor={`${id}-tax`}>Btw (%)</label><input id={`${id}-tax`} name="taxPercent" inputMode="decimal" defaultValue={tariff?.taxPercent ?? '0'} maxLength={6} required /></div></div><p className="pf-helper">Geldt direct na opslaan. Bestaande boekingen behouden hun afgesproken prijs.</p>{state.error && <p className="pf-error" role="alert">{state.error}</p>}<button className="pf-primary" disabled={pending}>{pending ? 'Opslaan…' : 'Tarieven opslaan'}</button></fieldset></form></section>;
+}

@@ -1,0 +1,9 @@
+'use client';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { RoleGate } from '@/features/demo/shell';
+import { tariffs, tenant, vehicles } from '@/features/demo/fixtures';
+import { euro } from '@/lib/format';
+
+export function SettingsOverview({ section }: { section: 'tariffs' | 'brand' }) {
+  return <RoleGate allowed={['admin']}><div className="page-heading"><p className="eyebrow">Beheer · {tenant.name}</p><h1>{section === 'tariffs' ? 'Tarieven' : 'Jouw huisstijl'}</h1><p>{section === 'tariffs' ? 'De basistarieven voor onze voorbeeldritten.' : 'Een herkenbare boekingsomgeving voor jouw vervoersbedrijf.'}</p></div>{section === 'tariffs' ? <div className="fleet-grid">{tariffs.map(tariff => <Card key={tariff.vehicleClassId}><CardHeader><CardTitle>{vehicles.find(vehicle => vehicle.id === tariff.vehicleClassId)?.name}</CardTitle></CardHeader><CardContent><dl className="detail-list"><dt>Instapbedrag</dt><dd>{euro(tariff.base * 100)}</dd><dt>Per kilometer</dt><dd>{euro(tariff.perKm * 100)}</dd><dt>Per minuut</dt><dd>{euro(tariff.timeRate * 100)}</dd></dl></CardContent></Card>)}</div> : <Card><CardHeader><CardTitle>{tenant.name}</CardTitle></CardHeader><CardContent><dl className="detail-list"><dt>Accentkleur</dt><dd><span className="color-swatch" style={{ backgroundColor: tenant.accent }} /> {tenant.accent}</dd><dt>Platformadres (voorbeeld)</dt><dd>{tenant.platformAddress}</dd><dt>Boekingsdomein (voorbeeld)</dt><dd>{tenant.bookingDomain}</dd><dt>Domeinstatus</dt><dd>Niet geverifieerd · Simulatie</dd></dl></CardContent></Card>}<p className="notice mt-6">Dit is de basisweergave. {section === 'tariffs' ? 'Tarieven aanpassen en proefberekeningen' : 'Huisstijl aanpassen en domeinverificatie simuleren'} volgen in bouwstap 4.</p></RoleGate>;
+}
